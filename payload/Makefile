@@ -28,7 +28,6 @@ assets:
 ./assets/assets.o: ./assets/mysteryimage.png ./assets/mysterysong.xm | ./musl
 	./assets/precompile_assets.py
 	$(CC) $(DEBUG_CFLAGS) -c ./assets/assets.c -o ./assets/assets.o
-	@rm ./assets/assets.c
 
 ./lib/libalsa: ./musl
 	@mkdir -p ./lib
@@ -66,9 +65,9 @@ assets:
 	@mv ./x86_64-linux-musl-native ./musl 1>/dev/null 2>&1
 
 clean:
-	rm -rf ./bin ./obj ./assets/assets.h ./assets/assets.o
+	rm -rf ./bin ./obj ./assets/assets.h ./assets/assets.o ./assets/assets.c
 
 cleanall:
-	rm -rf ./bin ./obj ./assets/assets.h ./assets/assets.o ./lib ./musl
+	rm -rf ./bin ./obj ./assets/assets.h ./assets/assets.c ./assets/assets.o ./assets/venv ./lib ./musl
 
 .PHONY: debug assets clean cleanall

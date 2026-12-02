@@ -4,6 +4,7 @@
 #include <alsa/asoundlib.h>
 #include <stdbool.h>
 #include <sys/mman.h>
+#include <math.h>
 
 #define check(condition, function, error)                                                      \
     do                                                                                         \
@@ -86,15 +87,47 @@ void audio_init()
                 status = snd_mixer_selem_set_playback_switch_all(elem, 1);
                 check(status == 0, "snd_mixer_selem_set_playback_switch_all", snd_strerror(status));
             }
-            if (snd_mixer_selem_has_playback_volume(elem))
+            /* if (snd_mixer_selem_has_playback_volume(elem))
             {
                 long min_volume = 0;
                 long max_volume = 0;
                 status = snd_mixer_selem_get_playback_volume_range(elem, &min_volume, &max_volume);
                 check(status == 0, "snd_mixer_selem_get_playback_volume_range", snd_strerror(status));
 
-                status = snd_mixer_selem_set_playback_volume_all(elem, max_volume - 20);
+                double target_volume = 0.80; // 80% volume
+                long volume = some crazy math here;
+
+                status = snd_mixer_selem_set_playback_volume_all(elem, volume);
                 check(status == 0, "snd_mixer_selem_set_playback_volume_all", snd_strerror(status));
+            } */
+            if (snd_mixer_selem_has_playback_volume(elem))
+            {
+                double target_volume = 0.80;
+                if (target_volume < 0.0) target_volume = 0.0;
+                if (target_volume > 1.0) target_volume = 1.0;
+            
+                    long min_db = 0;
+                    long max_db = 0;
+                    status = snd_mixer_selem_get_playback_dB_range(elem, &min_db, &max_db);
+                    check(status == 0, "snd_mixer_selem_get_playback_dB_range", snd_strerror(status));
+                
+                    long target_db;
+                    if (target_volume <= 0.0)
+                    {
+                        target_db = min_db;
+                    }
+                    else
+                    {
+                        /* Guard against SND_CTL_TLV_DB_GAIN_MUTE (-9999999) when scaling */
+                        long floor_db = (min_db == SND_CTL_TLV_DB_GAIN_MUTE) ? -6000 : min_db;
+                        if (floor_db > max_db) floor_db = max_db;
+                    
+                        target_db = floor_db + (long)llround(target_volume * (double)(max_db - floor_db));
+                    }
+                
+                    /* dir = 0 rounds to nearest supported dB step (-1 = down, 1 = up) */
+                    status = snd_mixer_selem_set_playback_dB_all(elem, target_db, 0);
+                    check(status == 0, "snd_mixer_selem_set_playback_dB_all", snd_strerror(status));
             }
         }
 
